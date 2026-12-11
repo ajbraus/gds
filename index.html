@@ -410,6 +410,7 @@
                 <p class="lead">Get new findings, reports and articles from Gross Domestic Suffering by email. Unsubscribe anytime.</p>
                 <form class="signup" action="https://www.elton.university/subscribe/gds" method="POST" data-signup>
                     <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+                    <input type="hidden" name="t">
                     <div class="signup-fields">
                         <label class="visually-hidden" for="signup-email">Email address</label>
                         <input id="signup-email" type="email" name="email" maxlength="200" autocomplete="email" required placeholder="you@example.com">
@@ -455,12 +456,16 @@
             signup.querySelector('.signup-fields').hidden = true;
             showSignup("You're subscribed. Thank you!", true);
         }
+        // Bot check: the server only accepts signups carrying a signed time it handed out at least a few seconds earlier
+        const signupToken = window.fetch
+            ? fetch(signup.action + '/token').then(r => r.json()).then(d => { signup.elements.t.value = d.t; }).catch(() => {})
+            : Promise.resolve();
         signup.addEventListener('submit', e => {
             if (!window.fetch) return;
             e.preventDefault();
             const button = signup.querySelector('button');
             button.disabled = true;
-            fetch(signup.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(new FormData(signup)) })
+            signupToken.then(() => fetch(signup.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(new FormData(signup)) }))
                 .then(r => r.json())
                 .catch(() => ({ ok: false, message: 'Something went wrong. Please try again in a moment.' }))
                 .then(data => {
